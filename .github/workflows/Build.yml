@@ -22,6 +22,8 @@ permissions:
 
 jobs:
   build:
+    # Allow maintenance pushes without triggering a build
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
 
     runs-on: ubuntu-22.04
 
@@ -81,18 +83,31 @@ jobs:
 
 
     # ==========================
-    # Setup BakaSU
+    # Setup BakaSU + NoMount (vendored in this fork, no upstream dependency)
+    # The kernel tree already contains the symlinks and Makefile/Kconfig
+    # entries that setup.sh used to add, so only the sources are needed.
+    # Pinned snapshots:
+    #   BakaSU  -> vendor-bakasu   (upstream ed3c9830)
+    #   NoMount -> vendor-nomount  (upstream efa2e5f8)
     # ==========================
-    - name: Update BakaSU
+    - name: Setup BakaSU and NoMount
       run: |
         cd $GITHUB_WORKSPACE/kernel_workspace/android-kernel
 
-        rm -rf KernelSU
-        rm -rf NoMount
-        curl -LSs \
-          https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh \
-          | bash
-        curl https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh | bash 
+        # KernelSU / NoMount are gitlinks (empty after clone); fill from fork
+        rm -rf KernelSU NoMount
+        git clone --depth=1 -b vendor-bakasu \
+          https://github.com/Amourmox/android_kernel_oplus_mt6853 \
+          KernelSU
+        git clone --depth=1 -b vendor-nomount \
+          https://github.com/Amourmox/android_kernel_oplus_mt6853 \
+          NoMount
+
+        # Verify the pre-committed symlinks resolve to vendored sources
+        test -f drivers/kernelsu/Kconfig || { echo "::error::drivers/kernelsu symlink broken"; exit 1; }
+        test -f fs/nomount/Kconfig || { echo "::error::fs/nomount symlink broken"; exit 1; }
+        echo "BakaSU source: $(git -C KernelSU rev-parse HEAD)"
+        echo "NoMount source: $(git -C NoMount rev-parse HEAD)"
 
 
 
@@ -247,9 +262,16 @@ jobs:
         cd $GITHUB_WORKSPACE/kernel_workspace
 
 
-        git clone --depth=1 \
-          https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-6443078 \
-          clang11
+        # Pinned to a fixed commit so upstream default-branch changes cannot
+        # alter the toolchain silently (only used for vanilla branches).
+        mkdir clang11
+        cd clang11
+        git init -q
+        git remote add origin \
+          https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-6443078
+        git fetch --depth=1 -q origin \
+          40fb9b651e8e6a4429e7de7a93467fa27dc9e6b2
+        git checkout -q FETCH_HEAD
 
 
 
@@ -341,7 +363,8 @@ jobs:
 
 
     # ==========================
-    # Build AnyKernel3
+    # Build AnyKernel3 (vendored in this fork, no upstream dependency)
+    # Pinned snapshot: vendor-anykernel3 (upstream b69f2b72)
     # ==========================
     - name: Build AnyKernel3
       shell: bash
@@ -350,8 +373,9 @@ jobs:
         cd $GITHUB_WORKSPACE/kernel_workspace
 
 
-        git clone --depth=1 \
-          https://github.com/momo54181/AnyKernel3
+        git clone --depth=1 -b vendor-anykernel3 \
+          https://github.com/Amourmox/android_kernel_oplus_mt6853 \
+          AnyKernel3
 
 
 
