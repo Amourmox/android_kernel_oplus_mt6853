@@ -1744,11 +1744,18 @@ static int __do_execve_file(int fd, struct filename *filename,
 	struct linux_binprm *bprm;
 	struct files_struct *displaced;
 	int retval;
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	bool ksu_ab_skip = false; /* A/B: skip KSU hook for oplus_kevent */
+#endif
 
 	if (IS_ERR(filename))
 		return PTR_ERR(filename);
 
 #ifdef CONFIG_KSU_MANUAL_HOOK
+	if (filename && !IS_ERR(filename) && filename->name &&
+		strstr(filename->name, "/oplus_kevent"))
+		ksu_ab_skip = true;
+	if (!ksu_ab_skip)
 	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 #endif
 
@@ -1910,6 +1917,7 @@ out_files:
 		reset_files_struct(displaced);
 out_ret:
 #ifdef CONFIG_KSU_MANUAL_HOOK
+	if (!ksu_ab_skip)
 	ksu_handle_post_execveat(&fd, &filename, &argv, &envp, &flags, &retval);
 #endif
 	if (filename)
