@@ -75,7 +75,7 @@ jobs:
         git clone \
           -b ${{ github.event.inputs.branch || 'kernel-main' }} \
           --depth=10 \
-          https://github.com/momo54181/android_kernel_oplus_mt6853 \
+          https://github.com/Amourmox/android_kernel_oplus_mt6853 \
           android-kernel
 
 
