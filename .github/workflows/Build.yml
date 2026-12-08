@@ -309,10 +309,16 @@ jobs:
 
 
 
+        set -o pipefail
+
         make -s \
           O=out \
           ARCH=arm64 \
-          mo-mt6853_defconfig
+          mo-mt6853_defconfig 2>&1 | tee /tmp/defconfig.log
+        if [ ${PIPESTATUS[0]} -ne 0 ]; then
+          echo "::error::DEFCONFIG FAILED: $(tail -n 25 /tmp/defconfig.log | tr '\n' ' ')"
+          exit 1
+        fi
 
 
 
@@ -324,7 +330,12 @@ jobs:
           CLANG_TRIPLE=aarch64-linux-gnu- \
           CROSS_COMPILE=aarch64-linux-android- \
           CROSS_COMPILE_ARM32=arm-linux-androideabi- \
-          LD=ld.lld
+          LD=ld.lld 2>&1 | tee /tmp/build.log
+        BUILD_RC=${PIPESTATUS[0]}
+        if [ $BUILD_RC -ne 0 ]; then
+          echo "::error::BUILD FAILED: $(grep -iE 'error:|fatal|No such file|undefined reference' /tmp/build.log | tail -n 20 | tr '\n' ' ')"
+          exit $BUILD_RC
+        fi
 
 
 
