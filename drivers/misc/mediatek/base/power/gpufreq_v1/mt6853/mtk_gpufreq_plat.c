@@ -2995,13 +2995,13 @@ static void __mt_gpufreq_init_table(void)
 	unsigned int i = 0;
 
 	/* determine max_opp/num/segment_table... by segment  */
-	/* GPU OC: unlock upper limit from 730MHz (idx 18) to 880MHz (idx 8) */
+	/* GPU OC: unlock upper limit from 730MHz (idx 18) to 900MHz (idx 5) */
 	if (segment_id == MT6853_SEGMENT)
-		g_segment_max_opp_idx = 8;
+		g_segment_max_opp_idx = 5;
 	else if (segment_id == MT6853T_SEGMENT)
 		g_segment_max_opp_idx = 0;
 	else
-		g_segment_max_opp_idx = 8;
+		g_segment_max_opp_idx = 5;
 
 /* Special SW setting */
 #if defined(CONFIG_ARM64)
