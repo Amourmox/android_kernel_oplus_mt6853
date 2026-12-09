@@ -106,7 +106,11 @@ jobs:
         git clone --depth=1 -b vendor-nomount \
           https://github.com/Amourmox/android_kernel_oplus_mt6853 \
           NoMount
+        # KSU_TAG_NAME comes from `git describe --abbrev=0 --tags`; ensure the
+        # vendored tag is present or Kbuild falls back to the bogus "v4.1.0".
+        git -C KernelSU fetch --tags origin 2>/dev/null || true
         echo "BakaSU commit count: $(git -C KernelSU rev-list --count HEAD)"
+        echo "BakaSU version tag: $(git -C KernelSU describe --abbrev=0 --tags 2>/dev/null || echo NO-TAG)"
 
         # Verify the pre-committed symlinks resolve to vendored sources
         test -f drivers/kernelsu/Kconfig || { echo "::error::drivers/kernelsu symlink broken"; exit 1; }
