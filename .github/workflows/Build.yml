@@ -182,28 +182,32 @@ jobs:
 
         cd $GITHUB_WORKSPACE/kernel_workspace
 
+        dl_with_retry() {
+          local url="$1" out="$2" i
+          for i in 1 2 3 4 5; do
+            rm -f "$out"
+            if wget -q --tries=1 --timeout=60 -O "$out" "$url" && [ -s "$out" ]; then
+              echo "Downloaded $out on attempt $i"
+              return 0
+            fi
+            echo "Download attempt $i failed for $out, retrying..."
+            sleep 5
+          done
+          echo "ERROR: failed to download $out after 5 attempts"
+          return 1
+        }
 
         mkdir gcc64
-
-
-        wget -q -O gcc64.tar.gz \
-        https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
-
-
-        tar -xf gcc64.tar.gz \
-          -C gcc64
-
-
+        dl_with_retry \
+          https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz \
+          gcc64.tar.gz
+        tar -xf gcc64.tar.gz -C gcc64
 
         mkdir gcc32
-
-
-        wget -q -O gcc32.tar.gz \
-        https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
-
-
-        tar -xf gcc32.tar.gz \
-          -C gcc32
+        dl_with_retry \
+          https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz \
+          gcc32.tar.gz
+        tar -xf gcc32.tar.gz -C gcc32
 
 
 
