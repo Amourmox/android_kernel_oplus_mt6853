@@ -2995,17 +2995,16 @@ static void __mt_gpufreq_init_table(void)
 	unsigned int i = 0;
 
 	/* determine max_opp/num/segment_table... by segment  */
-	/* GPU: cap upper limit at 780MHz (idx 14, OPP 71250uV).
-	 * 950MHz idx0 caused blur/animation artifacts on some panels; keep the
-	 * higher entries in the table (indexes are referenced by PTPOD/power
-	 * tables) but they are unreachable through the cap.
+	/* GPU: restore the stock 730MHz ceiling (idx 18).
+	 * The table entries above idx 18 stay because PTPOD/power tables refer
+	 * to them by index, but they are unreachable through this cap.
 	 */
 	if (segment_id == MT6853_SEGMENT)
-		g_segment_max_opp_idx = 14;
+		g_segment_max_opp_idx = 18;
 	else if (segment_id == MT6853T_SEGMENT)
-		g_segment_max_opp_idx = 14;
+		g_segment_max_opp_idx = 18;
 	else
-		g_segment_max_opp_idx = 14;
+		g_segment_max_opp_idx = 18;
 
 /* Special SW setting */
 #if defined(CONFIG_ARM64)
