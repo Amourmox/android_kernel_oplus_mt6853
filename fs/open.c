@@ -364,10 +364,10 @@ __attribute__((hot))
 extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
 				int *mode, int *flags);
 #endif
-long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
+SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
 {
-	const struct cred *old_cred = NULL;
-	struct cred *override_cred = NULL;
+	const struct cred *old_cred;
+	struct cred *override_cred;
 	struct path path;
 	struct inode *inode;
 	struct vfsmount *mnt;
@@ -375,25 +375,10 @@ long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
 	unsigned int lookup_flags = LOOKUP_FOLLOW;
 
 #ifdef CONFIG_KSU_MANUAL_HOOK
-	ksu_handle_faccessat(&dfd, &filename, &mode, &flags);
+	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
 #endif
 	if (mode & ~S_IRWXO)	/* where's F_OK, X_OK, W_OK, R_OK? */
 		return -EINVAL;
-
-	if (flags & ~(AT_EACCESS | AT_SYMLINK_NOFOLLOW | AT_EMPTY_PATH))
-		return -EINVAL;
-
-	if (flags & AT_SYMLINK_NOFOLLOW)
-		lookup_flags &= ~LOOKUP_FOLLOW;
-	if (flags & AT_EMPTY_PATH)
-		lookup_flags |= LOOKUP_EMPTY;
-
-	/*
-	 * AT_EACCESS checks with the effective ids, so the switch to the real
-	 * ids below is skipped and old_cred stays NULL.
-	 */
-	if (flags & AT_EACCESS)
-		goto retry;
 
 	override_cred = prepare_creds();
 	if (!override_cred)
@@ -474,27 +459,14 @@ out_path_release:
 		goto retry;
 	}
 out:
-	if (old_cred) {
-		revert_creds(old_cred);
-		put_cred(override_cred);
-	}
+	revert_creds(old_cred);
+	put_cred(override_cred);
 	return res;
-}
-
-SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
-{
-	return do_faccessat(dfd, filename, mode, 0);
-}
-
-SYSCALL_DEFINE4(faccessat2, int, dfd, const char __user *, filename, int, mode,
-		int, flags)
-{
-	return do_faccessat(dfd, filename, mode, flags);
 }
 
 SYSCALL_DEFINE2(access, const char __user *, filename, int, mode)
 {
-	return do_faccessat(AT_FDCWD, filename, mode, 0);
+	return sys_faccessat(AT_FDCWD, filename, mode);
 }
 
 SYSCALL_DEFINE1(chdir, const char __user *, filename)

@@ -705,23 +705,6 @@ static inline void __range_cloexec(struct files_struct *cur_fds,
 static inline void __range_close(struct files_struct *cur_fds, unsigned int fd,
 				 unsigned int max_fd)
 {
-	struct fdtable *fdt;
-	unsigned int last;
-
-	/*
-	 * Clamp to the last slot of the current fdtable before walking it.
-	 * systemd calls close_range(3, ~0U, ...) around nearly every fork; the
-	 * loop below used to walk all 2^32 slots when max_fd was ~0U, spinning
-	 * in the kernel for minutes and ignoring SIGKILL. Mainline's original
-	 * close_range() capped max_fd the same way; the cap was lost when this
-	 * tree picked up the CLOSE_RANGE_UNSHARE rework.
-	 */
-	rcu_read_lock();
-	fdt = files_fdtable(cur_fds);
-	last = fdt->max_fds ? fdt->max_fds - 1 : 0;
-	rcu_read_unlock();
-	max_fd = min(max_fd, last);
-
 	while (fd <= max_fd) {
 		struct file *file;
 
